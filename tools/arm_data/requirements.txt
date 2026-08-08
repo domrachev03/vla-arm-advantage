@@ -1,0 +1,24 @@
+# Environment for tools/arm_data/*.py
+#   uv venv tools/arm_data/.venv --python 3.11
+#   VIRTUAL_ENV=tools/arm_data/.venv uv pip install -r tools/arm_data/requirements.txt
+#
+# The decode probe in validate_dataset.py exercises the same two backends
+# FluxVLA uses, so torch and torchvision match the versions FluxVLA's
+# scripts/install_env.sh pins (torch 2.8.0 / torchvision 0.23.0), taken from the
+# CPU wheel index:
+#   VIRTUAL_ENV=tools/arm_data/.venv uv pip install \
+#       --index-url https://download.pytorch.org/whl/cpu \
+#       torch==2.8.0 torchvision==0.23.0 torchcodec==0.7.0
+#
+# Notes:
+#   * torchvision's video API (torchvision.io.VideoReader), which FluxVLA falls
+#     back to when torchcodec is unavailable, is deprecated since torchvision
+#     0.22 and removed in 0.24. A newer torchvision silently disables that
+#     fallback, so the pin is what makes the fallback probe meaningful.
+#   * torchcodec must come from the CPU wheel index and must match the torch
+#     minor: the default PyPI wheel links libc10_cuda and fails to load against
+#     a CPU-only torch, and torchcodec 0.15 does not load against torch 2.8.
+numpy
+pyarrow
+av
+tqdm

@@ -1,0 +1,37 @@
+{
+  "generated_by": "tools/arm_data/make_split.py",
+  "seed": 20260809,
+  "dataset_root": "dataset-manual-test",
+  "protocol": {
+    "episode_disjoint": true,
+    "selection": "validation and test stratified for regressions and completion; all non-zero-start episodes retained in train",
+    "frame_gap": 7,
+    "interval_eps": 0.001,
+    "test_policy": "sealed until a validation checkpoint passes all six metrics"
+  },
+  "totals": {
+    "episodes": 100,
+    "frames": 30000,
+    "regressive": 36,
+    "without_marked_completion": 39,
+    "without_marked_completion_episodes": [
+      2, 10, 12, 15, 18, 40, 42, 43, 44, 46, 48, 49, 50, 51, 53, 57,
+      60, 61, 65, 67, 68, 69, 70, 71, 72, 76, 77, 78, 80, 81, 84, 85,
+      86, 88, 92, 93, 95, 96, 98
+    ]
+  },
+  "train": [
+    1, 2, 3, 4, 5, 6, 8, 10, 11, 12, 15, 16, 17, 19, 20, 21, 22, 23,
+    24, 25, 27, 28, 29, 30, 31, 32, 34, 35, 36, 37, 39, 40, 41, 42, 44,
+    45, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 60, 61, 62, 64, 65,
+    66, 67, 68, 69, 70, 72, 73, 74, 76, 77, 80, 81, 82, 83, 85, 86, 87,
+    88, 89, 90, 92, 93, 94, 95, 96, 97, 98, 99
+  ],
+  "val": [0, 7, 18, 33, 38, 43, 52, 71, 75, 91],
+  "test": [9, 13, 14, 26, 46, 59, 63, 78, 79, 84],
+  "statistics": {
+    "train": {"episodes": 80, "frames": 24000, "regressive": 29, "marked_completion": 47},
+    "val": {"episodes": 10, "frames": 3000, "regressive": 3, "marked_completion": 7},
+    "test": {"episodes": 10, "frames": 3000, "regressive": 4, "marked_completion": 7}
+  }
+}
