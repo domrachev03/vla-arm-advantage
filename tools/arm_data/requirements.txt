@@ -22,3 +22,6 @@ numpy
 pyarrow
 av
 tqdm
+opencv-python
+transformers
+pillow

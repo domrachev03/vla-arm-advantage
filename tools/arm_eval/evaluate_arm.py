@@ -12,7 +12,7 @@ What it measures
   ``{-1, 0, +1}``, plus the raw-count confusion matrix. The same block is
   emitted a second time restricted to the episodes that actually contain a
   regression, because the ``-1`` class is roughly 0.3% of frame-steps and lives
-  in 4 of 60 episodes, so the pooled numbers say almost nothing about it.
+  in a minority of frames, so pooled numbers can hide a collapsed head.
 * **Success head** — precision/recall/F1 at an explicit operating threshold
   against the ground-truth criterion ``progress >= 1 - success_eps``. Reported
   both over all episodes and excluding the episodes that reach progress 1.0
@@ -31,7 +31,7 @@ so every model number carries its margin:
 * **always-predict-+1** for the interval head, which already scores about 0.86
   overall accuracy on this dataset;
 * **the linear time ramp** ``frame_index / (length - 1)`` for the progress
-  curve, which already reaches Spearman 0.994+ on every split. The MAE
+  curve. The MAE
   pass/fail is a strict comparison against this baseline computed on the split
   under evaluation, never against a hard-coded constant.
 
@@ -39,11 +39,9 @@ Strides
 -------
 
 ``--stride`` selects the windows the interval and success heads are scored on
-and defaults to 1, every window, which is the set the training objective and
-the T1.2 label statistics are defined over. Coarser strides thin the ``-1``
-class fast: on val, stride 1 leaves 312 regressive intervals and stride 30
-leaves 12, so the harness warns below
-:data:`MIN_REGRESSIVE_SUPPORT`. ``--recon-stride`` is the keyframe spacing the
+and defaults to 1, every window, which is the set the training objective is
+defined over. Coarser strides thin the ``-1`` class quickly, so the harness
+warns below :data:`MIN_REGRESSIVE_SUPPORT`. ``--recon-stride`` is the keyframe spacing the
 progress reconstruction consumes and defaults to 30, one keyframe per second,
 matching the ARM inference and AW-BC precompute scripts. When it is a multiple
 of ``--stride`` the reconstruction keyframes are subsampled from the metric
@@ -75,9 +73,10 @@ than reimplementing them.
 Usage::
 
     python tools/arm_eval/evaluate_arm.py \
-        --config FluxVLA/configs/arm/arm_clip_kuka_assemble.py \
-        --ckpt-path work_dirs/arm_kuka_assemble/checkpoint.pt \
-        --split-file splits/kuka_assemble_split.json \
+        --config FluxVLA/configs/arm/arm_clip_manual_jointless_multiview_concat275_cached_zero_bias.py \
+        --ckpt-path work_dirs/arm_manual_jointless/checkpoint.pt \
+        --split-file splits/manual_failure_recovery_split.json \
+        --dataset-root dataset-manual-test \
         --split val \
         --output analysis/arm_eval_val.json
 
@@ -123,8 +122,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # directory, not inside it.
 WORKSPACE_ROOT = REPO_ROOT.parent
 DEFAULT_FLUXVLA_ROOT = WORKSPACE_ROOT / 'FluxVLA'
-DEFAULT_DATASET_ROOT = REPO_ROOT / 'datasets' / 'kuka_assemble_arm_v3'
-DEFAULT_SPLIT_FILE = REPO_ROOT / 'splits' / 'kuka_assemble_split.json'
+DEFAULT_DATASET_ROOT = REPO_ROOT / 'dataset-manual-test'
+DEFAULT_SPLIT_FILE = REPO_ROOT / 'splits' / 'manual_failure_recovery_split.json'
 
 SCHEMA_VERSION = 1
 LABELS: Tuple[int, int, int] = (-1, 0, 1)

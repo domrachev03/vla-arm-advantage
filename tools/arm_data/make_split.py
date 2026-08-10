@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the deterministic train/val/test episode split for kuka_assemble.
+"""Build the deterministic train/val/test human-demonstration split.
 
 Episode lengths come from ``meta/episodes/**/*.parquet``, the completion state
 from ``meta/arm_export_manifest.json`` and the per-episode progress curve from
@@ -42,12 +42,12 @@ import numpy as np
 import pyarrow.parquet as pq
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DATASET_ROOT = REPO_ROOT / 'datasets' / 'kuka_assemble_arm_v3'
-DEFAULT_OUTPUT = REPO_ROOT / 'splits' / 'kuka_assemble_split.json'
+DEFAULT_DATASET_ROOT = REPO_ROOT / 'dataset-manual-test'
+DEFAULT_OUTPUT = REPO_ROOT / 'splits' / 'manual_failure_recovery_split.json'
 
-DEFAULT_SEED = 20260804
-DEFAULT_VAL_SIZE = 6
-DEFAULT_TEST_SIZE = 6
+DEFAULT_SEED = 20260809
+DEFAULT_VAL_SIZE = 10
+DEFAULT_TEST_SIZE = 10
 
 SPLIT_NAMES = ('train', 'val', 'test')
 HELD_OUT_SPLITS = ('val', 'test')
@@ -82,8 +82,8 @@ class ReservedTrait:
     holds: Callable[[Episode], bool]
 
 
-# Ordered scarcest first: four episodes are regressive, six lack a marked
-# completion, so the regressive reservation has the least room to manoeuvre.
+# Keep regression first so both held-out sets receive direct degradation
+# coverage before the remaining stratified slots are filled.
 RESERVED_TRAITS = (
     ReservedTrait('regressive', lambda episode: episode.regressive),
     ReservedTrait('without_marked_completion',

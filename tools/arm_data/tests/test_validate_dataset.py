@@ -2,8 +2,8 @@
 """Unit tests for tools/arm_data/validate_dataset.py.
 
 These pin the two conditions this export is known to carry — decreasing
-progress inside four episodes and six episodes that reach 1.0 without an
-annotator-marked completion — as informational rather than fatal, while keeping
+progress and episodes that reach 1.0 without an annotator-marked completion —
+as informational rather than fatal, while keeping
 the underlying integrity assertions (frame table vs manifest) at error severity.
 
 Run with::

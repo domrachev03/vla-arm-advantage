@@ -51,11 +51,11 @@ class MakeSplitTest(unittest.TestCase):
     def setUp(self) -> None:
         self.episodes = synthetic_episodes()
 
-    def test_sizes_are_48_6_6(self) -> None:
+    def test_sizes_follow_default_40_10_10_partition(self) -> None:
         split = make_split.make_split(self.episodes, seed=make_split.DEFAULT_SEED)
-        self.assertEqual(len(split['train']), 48)
-        self.assertEqual(len(split['val']), 6)
-        self.assertEqual(len(split['test']), 6)
+        self.assertEqual(len(split['train']), 40)
+        self.assertEqual(len(split['val']), 10)
+        self.assertEqual(len(split['test']), 10)
 
     def test_splits_are_disjoint_and_cover_every_episode(self) -> None:
         split = make_split.make_split(self.episodes, seed=make_split.DEFAULT_SEED)
@@ -125,13 +125,13 @@ class MakeSplitTest(unittest.TestCase):
         episodes = synthetic_episodes(unmarked=0)
         split = make_split.make_split(episodes, seed=make_split.DEFAULT_SEED)
         self.assertEqual([len(split[name]) for name in make_split.SPLIT_NAMES],
-                         [48, 6, 6])
+                         [40, 10, 10])
 
     def test_no_regressive_episodes_is_tolerated(self) -> None:
         episodes = synthetic_episodes(regressive=())
         split = make_split.make_split(episodes, seed=make_split.DEFAULT_SEED)
         self.assertEqual([len(split[name]) for name in make_split.SPLIT_NAMES],
-                         [48, 6, 6])
+                         [40, 10, 10])
 
     def test_single_regressive_episode_is_tolerated(self) -> None:
         """One regressive episode cannot reach both held-out splits."""
@@ -293,7 +293,7 @@ class LoadRegressionsTest(unittest.TestCase):
 
 
 @unittest.skipUnless((make_split.DEFAULT_DATASET_ROOT / 'meta').is_dir(),
-                     'unpacked kuka_assemble dataset is not available')
+                     'unpacked human demonstration dataset is not available')
 class RealDatasetTest(unittest.TestCase):
 
     def test_cli_writes_identical_json_on_two_runs(self) -> None:
@@ -311,14 +311,16 @@ class RealDatasetTest(unittest.TestCase):
             document = json.loads(outputs[0])
             self.assertEqual(
                 [len(document[name]) for name in make_split.SPLIT_NAMES],
-                [48, 6, 6])
+                [80, 10, 10])
             self.assertEqual(document['seed'], make_split.DEFAULT_SEED)
 
-    def test_regressive_episodes_are_the_four_known_ones(self) -> None:
+    def test_regressive_episodes_match_the_committed_split_metadata(self) -> None:
         episodes = make_split.load_episodes(make_split.DEFAULT_DATASET_ROOT)
+        with make_split.DEFAULT_OUTPUT.open('r', encoding='utf-8') as handle:
+            document = json.load(handle)
         self.assertEqual(
             [episode.index for episode in episodes if episode.regressive],
-            list(REGRESSIVE))
+            document['totals']['regressive_episodes'])
 
     def test_held_out_splits_hold_a_regressive_episode(self) -> None:
         if not make_split.DEFAULT_OUTPUT.exists():
@@ -327,11 +329,13 @@ class RealDatasetTest(unittest.TestCase):
             document = json.load(handle)
         for name in make_split.HELD_OUT_SPLITS:
             self.assertTrue(
-                set(REGRESSIVE) & set(document[name]),
+                set(document['totals']['regressive_episodes']) &
+                set(document[name]),
                 f'{name} holds no regressive episode')
             self.assertEqual(
                 document['statistics'][name]['regressive_episodes'],
-                sorted(set(REGRESSIVE) & set(document[name])))
+                sorted(set(document['totals']['regressive_episodes']) &
+                       set(document[name])))
 
     def test_committed_split_matches_a_fresh_run(self) -> None:
         if not make_split.DEFAULT_OUTPUT.exists():

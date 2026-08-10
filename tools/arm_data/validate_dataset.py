@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""Integrity checks for the unpacked kuka_assemble ARM LeRobot v3 export.
+"""Integrity checks for the camera-only human ARM LeRobot v3 export.
 
 Validates that the metadata, the frame table and the encoded videos agree with
 each other, that the annotated ``progress`` column is usable as an ARM training
 signal, and that AV1 clips decode with the backends FluxVLA actually uses.
 
 Two properties of this export are labelling facts rather than defects and are
-reported at severity ``info``: progress decreases inside four episodes (the only
-source of ``-1`` interval supervision) and six episodes reach progress 1.0
-without an annotator-marked completion.
+reported at severity ``info``: progress may decrease during a recovery, and an
+episode may reach progress 1.0 without an annotator-marked completion.
 
 Writes a JSON report next to the dataset and exits non-zero if any error-level
 check fails.
@@ -34,7 +33,7 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DATASET_ROOT = REPO_ROOT / 'datasets' / 'kuka_assemble_arm_v3'
+DEFAULT_DATASET_ROOT = REPO_ROOT / 'dataset-manual-test'
 REPORT_FILENAME = 'validation_report.json'
 
 EXPECTED_ACTION_DIM = 7
