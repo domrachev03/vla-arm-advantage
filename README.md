@@ -141,10 +141,119 @@ configs/arm/arm_clip_manual_jointless_multiview_concat275_cached_zero_bias.py
 Its default paths are portable. Override them when needed:
 
 ```bash
-export ARM_DATA_ROOT=/path/to/dataset-manual-test
-export ARM_CLIP_FEATURES=/path/to/arm_clip_front_side_features.npy
-export ARM_CLIP_CHECKPOINT=/path/to/clip-vit-base-patch32
+export ARM_DATA_ROOT=/absolute/path/to/dataset-manual-test
+export ARM_CLIP_FEATURES="$ARM_DATA_ROOT/meta/arm_clip_front_side_features.npy"
+export ARM_CLIP_CHECKPOINT="$PWD/checkpoints/clip-vit-base-patch32"
 ```
+
+### Prepare learned-model inference
+
+Run the following commands from the patched FluxVLA checkout. Download CLIP
+and precompute one feature row per dataset frame, with cameras in the same
+front/side order used during training:
+
+```bash
+huggingface-cli download openai/clip-vit-base-patch32 \
+  --local-dir "$ARM_CLIP_CHECKPOINT"
+
+python3 ../tools/arm_data/precompute_clip_features.py \
+  --dataset-root "$ARM_DATA_ROOT" \
+  --fluxvla-root . \
+  --clip-path "$ARM_CLIP_CHECKPOINT" \
+  --video-keys observation.images.front observation.images.side \
+  --output "$ARM_CLIP_FEATURES" \
+  --feature-kind global \
+  --batch-size 256 \
+  --device cuda:0
+```
+
+The learned checkpoint is distributed separately from Git:
+
+```text
+arm_manual_jointless_final.safetensors
+SHA-256 d285b3d15885cd05054f8301f0b17bb2913dd86aae5fe3388fa22cd2628d3284
+```
+
+At present, FluxVLA's dedicated ARM inference scripts call `torch.load`, so
+convert the model-only safetensors file to a temporary PyTorch state dict:
+
+```bash
+export ARM_WEIGHTS=/absolute/path/to/arm_manual_jointless_final.safetensors
+export ARM_PT=/tmp/arm_manual_jointless_final.pt
+
+sha256sum "$ARM_WEIGHTS"
+
+python3 - <<'PY'
+import os
+
+import torch
+from safetensors.torch import load_file
+
+torch.save(
+    load_file(os.environ['ARM_WEIGHTS'], device='cpu'),
+    os.environ['ARM_PT'],
+)
+PY
+```
+
+This conversion changes only the container format, not the weights.
+
+### Visualize reconstructed progress
+
+The final config's default inference roster is the ten validation episodes.
+This command runs frame-by-frame inference for recovery episode 43 and writes
+an MP4, rendered frames, and a JSON result:
+
+```bash
+python3 scripts/infer_arm_progress.py \
+  --config configs/arm/arm_clip_manual_jointless_multiview_concat275_cached_zero_bias.py \
+  --ckpt-path "$ARM_PT" \
+  --episode-idx 43 \
+  --inference-stride 1 \
+  --image-key observation.images.front \
+  --fps 30 \
+  --vis-fps 5 \
+  --output-dir ./work_dirs/arm_manual_jointless/inference
+```
+
+To run an episode outside that validation roster, explicitly replace the
+dataset allowlist. For example, test episode 46:
+
+```bash
+python3 scripts/infer_arm_progress.py \
+  --config configs/arm/arm_clip_manual_jointless_multiview_concat275_cached_zero_bias.py \
+  --ckpt-path "$ARM_PT" \
+  --episode-idx 46 \
+  --inference-stride 1 \
+  --image-key observation.images.front \
+  --output-dir ./work_dirs/arm_manual_jointless/inference \
+  --cfg-options inference_dataset.episode_indices='[46]'
+```
+
+The cached feature file must have been generated from the same dataset and in
+the same global row order. Regenerate it whenever the target dataset changes.
+
+### Export raw learned-head predictions
+
+Without `--episode-idx`, the same script can export raw interval and success
+head predictions for the configured inference roster:
+
+```bash
+python3 scripts/infer_arm_progress.py \
+  --config configs/arm/arm_clip_manual_jointless_multiview_concat275_cached_zero_bias.py \
+  --ckpt-path "$ARM_PT" \
+  --output-path ./work_dirs/arm_manual_jointless/validation_predictions.jsonl \
+  --batch-size 128
+```
+
+JSONL mode emits raw `pred_interval`, `pred_interval_sequence`, and
+`pred_success_prob` values; episode visualization additionally reconstructs a
+dense progress curve. FluxVLA's general ARM and RA/AW-BC documentation is in
+`docs/arm.md` after applying the patch.
+
+These commands run the learned CLIP-based ARM model. They do not reproduce the
+selected DINOv2 visual-memory result above, which has no neural checkpoint and
+runs entirely through this repository's standalone tools.
 
 ## Test
 
